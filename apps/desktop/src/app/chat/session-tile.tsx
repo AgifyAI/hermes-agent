@@ -958,7 +958,7 @@ export const watchSessionTiles = paneMirror<SessionTile>({
   // slice, so the strip must re-sync when the slice that owns a gateway
   // conversation lands — it arrives on its own fetch, after the tiles register,
   // and without it the tab stays stuck on its "New session" placeholder.
-  // (The tab's status dot subscribes to color/state itself, so it needs no
+  // (The tab's status dot subscribes to its state itself, so it needs no
   // `also` entry.)
   also: [$sessions, $cronSessions, $messagingSessions, $projectTree, $workspaceOwnerLabels],
   key: t => t.storedSessionId,
@@ -970,11 +970,9 @@ export const watchSessionTiles = paneMirror<SessionTile>({
   title: tileCaption,
   // The tab's status dot — the SAME primitive the sidebar row renders, keyed by
   // the stored id, so a session's status/color can never disagree between the
-  // two surfaces. Self-subscribing (live state + resolved color), so the strip
+  // two surfaces. Self-subscribing (live state), so the strip
   // needn't re-sync when it changes.
-  tabLead: storedSessionId => (
-    <SessionStatusDot session={tileStoredRow(storedSessionId)} storedSessionId={storedSessionId} />
-  ),
+  tabLead: storedSessionId => <SessionStatusDot storedSessionId={storedSessionId} />,
   // Until the first turn lists a row there is no title to register, so the tab
   // takes its name from the composer instead — live, without re-registering.
   tabTitle: storedSessionId =>

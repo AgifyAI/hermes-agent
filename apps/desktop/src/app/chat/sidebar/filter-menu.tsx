@@ -157,7 +157,7 @@ export function SidebarFilterMenu({ className }: { className?: string }) {
     { dot: sessionDotClassName('working'), id: 'working', label: f.working },
     { dot: sessionDotClassName('unread'), id: 'unread', label: f.unread },
     { dot: sessionDotClassName('draft'), id: 'draft', label: f.draft },
-    { dot: cn(sessionDotClassName('idle'), 'bg-(--linear-text-quaternary)'), id: 'idle', label: f.idle }
+    { dot: sessionDotClassName('idle'), id: 'idle', label: f.idle }
   ]
 
   const grouping = useStore($sidebarGrouping)
