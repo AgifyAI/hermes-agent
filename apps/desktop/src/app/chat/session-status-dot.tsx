@@ -1,11 +1,7 @@
-import { useStore } from '@nanostores/react'
-
 import { type Translations, useI18n } from '@/i18n'
 import { useStoreSelector } from '@/lib/use-session-slice'
 import { cn } from '@/lib/utils'
-import { $sessionColorById, sessionColorFor } from '@/store/session-color'
 import { $sessionDotStateById, type SessionDotState } from '@/store/session-dot-state'
-import type { SessionInfo } from '@/types/hermes'
 
 // A pure lookup table: each state maps to its className, aria-label, and title.
 // No priority resolution here — $sessionDotStateById already picked one.
@@ -78,18 +74,15 @@ const DOT_VARIANTS: Record<SessionDotState, DotVariant> = {
     className: `${DOT_BASE} border border-(--ui-text-quaternary)`,
     title: r => r.draftSession
   },
-  // Settled: the project color when there is one, else the faintest filled
-  // grey. Every session shows SOME mark — a row with nothing in the lead slot
-  // reads as broken next to its neighbours, so "no color" falls back to the
-  // quietest ink rather than to an invisible dot.
+  // Red, same size and fill as needs-input — the session is settled. A
+  // deliberate, uniform mark: the project tint no longer paints here.
   idle: {
-    className: 'size-1 rounded-full bg-(--ui-text-quaternary)'
+    className: `${DOT_BASE} bg-(--linear-red)`
   }
 }
 
 /** The dot a state paints, for surfaces that describe a status rather than
- *  render a session — the sidebar's status filter, say. Idle carries no color
- *  of its own (it inherits the project's), so callers supply one. */
+ *  render a session — the sidebar's status filter, say. */
 export const sessionDotClassName = (state: SessionDotState): string => DOT_VARIANTS[state].className
 
 export interface SessionStatusDotProps {
@@ -101,11 +94,6 @@ export interface SessionStatusDotProps {
    *  Null on a new chat that has yet to reach the backend — no id to key by,
    *  and no turn behind it, which is the draft state by definition. */
   storedSessionId: null | string
-  /** The session row for color resolution — recents OR the project tree. Both
-   *  call sites already hold it; passing it lets the idle dot inherit the
-   *  project color even for a session older than the paginated recents page
-   *  (which has no `$sessionColorById` entry). */
-  session?: null | SessionInfo
   /** TUI-style tree stem for a branched session (`└─ ` / `├─ `). */
   branchStem?: string
   /** Applied to the OUTER wrapper (stem + dot) — e.g. hover-fade on the
@@ -117,19 +105,12 @@ export interface SessionStatusDotProps {
  * SESSION STATUS DOT — the ONE primitive the sidebar row, the pane tabs, and
  * the session switcher render, so a session's status can never disagree
  * between surfaces. It resolves everything itself from the stored session id:
- * the live state (via `$sessionDotStateById`, already reduced to one mutually
- * exclusive answer) and the color (override → project, via `sessionColorFor`).
- * An idle session shows its project color; the active states own the dot with
- * their semantic color so an attention cue is never masked by the tint.
+ * the live state, via `$sessionDotStateById`, already reduced to one mutually
+ * exclusive answer. Each state owns one fixed color; no project tint.
  */
-export function SessionStatusDot({ storedSessionId, session, branchStem, className }: SessionStatusDotProps) {
+export function SessionStatusDot({ storedSessionId, branchStem, className }: SessionStatusDotProps) {
   const { t } = useI18n()
   const r = t.sidebar.row
-
-  // Subscribe to the shared color map for reactivity; sessionColorFor falls
-  // back to the resolver for a session outside the recents page.
-  useStore($sessionColorById)
-  const color = sessionColorFor(session) ?? null
 
   // Selector, not a plain useStore: the map is rebuilt whenever any session's
   // status changes, but a given dot only repaints when ITS OWN state flips.
@@ -146,19 +127,12 @@ export function SessionStatusDot({ storedSessionId, session, branchStem, classNa
           {branchStem}
         </span>
       ) : null}
-      {dotState === 'idle' ? (
-        // Rendered even with no color to paint: an empty dot of the same size
-        // keeps every row's title on one left edge, so a session finishing
-        // can't shift the list under the pointer.
-        <span aria-hidden="true" className={variant.className} style={color ? { backgroundColor: color } : undefined} />
-      ) : (
-        <span
-          aria-label={variant.ariaLabel?.(r)}
-          className={variant.className}
-          role={variant.role}
-          title={variant.title?.(r)}
-        />
-      )}
+      <span
+        aria-label={variant.ariaLabel?.(r)}
+        className={variant.className}
+        role={variant.role}
+        title={variant.title?.(r)}
+      />
     </span>
   )
 }

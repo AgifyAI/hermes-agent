@@ -506,14 +506,13 @@ function SidebarSessionRowImpl({
                   <SessionStatusDot
                     branchStem={branchStem}
                     className="transition-opacity group-hover/handle:opacity-0 group-focus-within/handle:opacity-0"
-                    session={session}
                     storedSessionId={session.id}
                   />
                 )}
               </SidebarRowGrab>
             ) : (
               <SidebarRowLead className="overflow-hidden">
-                {lead ?? <SessionStatusDot branchStem={branchStem} session={session} storedSessionId={session.id} />}
+                {lead ?? <SessionStatusDot branchStem={branchStem} storedSessionId={session.id} />}
               </SidebarRowLead>
             )
 
